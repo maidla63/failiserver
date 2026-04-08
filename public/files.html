@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Files</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+
+</head>
+
+<body>
+
+<nav class="navbar navbar-dark bg-dark">
+<div class="container-fluid">
+
+<span class="navbar-brand">MaidlaDrive</span>
+
+<div>
+<a href="/upload.html" class="btn btn-light btn-sm">Upload</a>
+<button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
+</div>
+
+</div>
+</nav>
+
+<div class="container mt-4">
+
+<h4 class="mb-4">Your Files</h4>
+
+<div class="row" id="files"></div>
+
+</div>
+
+<script>
+
+const token = localStorage.getItem("token")
+
+if(!token){
+window.location.href="/login.html"
+}
+
+function logout(){
+localStorage.removeItem("token")
+window.location.href="/login.html"
+}
+
+function isImage(file){
+return file.match(/\.(jpg|jpeg|png|gif)$/)
+}
+
+async function loadFiles(){
+
+const response = await fetch("/files",{
+headers:{
+"Authorization":"Bearer "+token
+}
+})
+
+const files = await response.json()
+
+const container = document.getElementById("files")
+
+container.innerHTML=""
+
+files.forEach(file=>{
+
+let preview = ""
+
+if(isImage(file)){
+preview = `<img src="/download/${file}" class="card-img-top" style="height:150px;object-fit:cover">`
+}else{
+preview = `
+<div class="text-center p-4">
+<i class="bi bi-file-earmark fs-1"></i>
+</div>
+`
+}
+
+container.innerHTML+=`
+
+<div class="col-md-3 mb-4">
+
+<div class="card shadow-sm">
+
+${preview}
+
+<div class="card-body">
+
+<p class="card-text small">${file}</p>
+
+<a href="/download/${file}" class="btn btn-sm btn-success">
+<i class="bi bi-download"></i>
+</a>
+
+<button class="btn btn-sm btn-danger" onclick="deleteFile('${file}')">
+<i class="bi bi-trash"></i>
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+`
+
+})
+
+}
+
+async function deleteFile(file){
+
+await fetch("/delete/"+file,{
+method:"DELETE",
+headers:{
+"Authorization":"Bearer "+token
+}
+})
+
+loadFiles()
+
+}
+
+loadFiles()
+
+</script>
+
+
+
+</body>
+    
+</html>
