@@ -1,27 +1,15 @@
 # 📁 Failiserver
 
-**Failiserver** on lihtne ja tõhus Node.js põhine failihaldus- ja jagamise platvorm. See võimaldab kasutajatel registreeruda, faile üles laadida, neid hallata ning jagada unikaalsete avalike linkide kaudu. Sobib ideaalselt väiksemateks projektideks, privaatseks pilveks või testimiseks.
-
----
+Lihtne Node.js failiserver failide üleslaadimiseks, kaustade loomiseks ja failide haldamiseks veebiliidese kaudu.
 
 ## ✨ Funktsioonid
 
-* 👤 **Autentimine**: Kasutajate registreerimine ja sisselogimine turvalise **JWT** (JSON Web Token) abil.
-* 📤 **Failihaldus**: Failide üleslaadimine, nimekirja kuvamine ja kustutamine.
-* ⬇️ **Allalaadimine**: Turvaline juurdepääs oma failidele.
-* 🔗 **Jagamine**: Genereeri unikaalne link, mille kaudu saavad teised faili alla laadida ilma sisselogimiseta.
-* 🔒 **Turvalisus**: Paroolid on krüpteeritud **bcrypt** abil.
-
----
-
-## 🛠 Tehnoloogiad
-
-- **Node.js** - Töökeskkond
-- **Express** - Veebiraamistik
-- **JWT** - Autentimine
-- **Multer** - Failide üleslaadimise käitleja
-- **Bcrypt** - Paroolide räsimine
-- **CORS** - Ressursside jagamise lubamine
+* 📤 Failide üleslaadimine
+* 📁 Kaustade loomine
+* 👀 Pildi preview
+* 🖱️ Drag & Drop failide lisamine
+* 🎨 Bootstrap UI disain
+* 🔐 Login süsteem (kui kasutusel)
 
 ---
 
@@ -29,59 +17,116 @@
 
 Järgi neid samme, et projekt oma masinas tööle panna:
 
-1.  **Klooni repositoorium:**
-    ```bash
-    git clone [https://github.com/maidla63/failiserver.git](https://github.com/maidla63/failiserver.git)
-    cd failiserver
-    ```
+### 1. Klooni repositoorium
 
-2.  **Paigalda sõltuvused:**
-    ```bash
-    npm install
-    ```
-
-3.  **Loo vajalikud andmefailid ja kaustad:**
-    ```bash
-    echo "[]" > users.json
-    echo "[]" > shares.json
-    mkdir uploads
-    ```
-
-4.  **Käivita server:**
-    ```bash
-    node server.js
-    ```
-
-Server on nüüd aktiivne aadressil: `http://localhost:3000`
+```bash
+git clone https://github.com/maidla63/failiserver.git
+cd failiserver
+```
 
 ---
 
-## 📡 API Otspunktid
+### 2. Node.js installimine
 
-### Kasutaja (Autentimine)
-- `POST /register` – Registreeri uus kasutaja. Kere: `{ "username": "...", "password": "..." }`
-- `POST /login` – Logi sisse ja saa JWT token. Vastus: `{ "token": "..." }`
+Laadi alla ja installi Node.js:
 
-### Failid (Nõuab Authorization päist)
-- `POST /upload` – Lae fail üles (kasutades `multipart/form-data`)
-- `GET /files` – Sinu failide nimekiri
-- `GET /download/:file` – Faili allalaadimine
-- `DELETE /delete/:file` – Faili eemaldamine serverist
+```
+https://nodejs.org
+```
 
-### Jagamine
-- `POST /share/:file` – Loo failile jagamislink. Vastus: `{ "link": "..." }`
-- `GET /share/:id` – Jagatud faili allalaadimine (avalik)
+Kontrolli kas Node töötab:
+
+```bash
+node -v
+npm -v
+```
 
 ---
 
-## 📂 Failide struktuur
+### 3. Loo Node projekt
 
-```text
+```bash
+npm init -y
+```
+
+---
+
+### 4. Käivita server
+
+```bash
+node server.js
+```
+
+---
+
+## 🌐 Ava brauseris
+
+Pärast serveri käivitamist ava:
+
+```
+http://localhost:3000
+```
+
+*(või muu port, kui server kasutab teist porti)*
+
+---
+
+## 📂 Projekti struktuur
+
+```
 failiserver/
-├── server.js       # Rakenduse tuum ja API loogika
-├── users.json      # Kasutajate andmebaas (JSON kujul)
-├── shares.json     # Jagatud linkide register
-├── uploads/        # Kaust, kuhu salvestatakse failid
-├── public/         # Staatilised failid (frontend)
-├── package.json    # Projekti info ja sõltuvused
-└── README.md       # Projekti dokumentatsioon
+│
+├── server.js
+├── uploads/
+├── public/
+│   ├── index.html
+│   ├── files.html
+│   ├── style.css
+│   └── script.js
+│
+└── package.json
+```
+
+---
+
+## 🛠️ Tehnoloogiad
+
+* Node.js
+* Express
+* Bootstrap
+* Vanilla JavaScript
+
+---
+
+## 💡 Kasutamine
+
+1. Logi sisse süsteemi
+2. Laadi failid üles
+3. Loo kaustu
+4. Halda oma faile
+5. Ava failid otse brauseris
+
+---
+
+## ⚡ Eesmärk
+
+See projekt on loodud lihtsaks failihalduriks, mida saab kasutada:
+
+* Koduseks failiserveriks
+* Kooliprojektiks
+* Failide jagamiseks
+* Backup lahendusena
+
+---
+
+## 👑 Autor
+
+**Anri Maidla**
+
+---
+
+## ⭐ GitHub
+
+Kui projekt meeldib, pane ⭐ GitHubis!
+
+https://github.com/maidla63/failiserver
