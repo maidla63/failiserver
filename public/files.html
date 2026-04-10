@@ -1,134 +1,191 @@
 <!DOCTYPE html>
 <html>
-
 <head>
-
-<title>Files</title>
-
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
-
+    <title>MaidlaDrive Ultimate</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .file-card { cursor: pointer; transition: 0.2s; border: none; }
+        .file-card:hover { transform: translateY(-3px); background: #f8f9fa; }
+        #drop-zone { border: 2px dashed #0d6efd; border-radius: 15px; cursor: pointer; background: #fff; }
+        .avatar-nav { width: 35px; height: 35px; object-fit: cover; border-radius: 50%; border: 1px solid white; }
+        .avatar-lg { width: 120px; height: 120px; object-fit: cover; border-radius: 50%; border: 3px solid #0d6efd; }
+        .preview-img { max-width: 100%; max-height: 400px; border-radius: 8px; }
+    </style>
 </head>
+<body class="bg-light">
 
-<body>
-
-<nav class="navbar navbar-dark bg-dark">
-<div class="container-fluid">
-
-<span class="navbar-brand">MaidlaDrive</span>
-
-<div>
-<a href="/upload.html" class="btn btn-light btn-sm">Upload</a>
-<button class="btn btn-danger btn-sm" onclick="logout()">Logout</button>
-</div>
-
-</div>
+<nav class="navbar navbar-dark bg-dark shadow mb-3">
+    <div class="container">
+        <span class="navbar-brand fw-bold">MaidlaDrive</span>
+        <div class="d-flex align-items-center gap-3">
+            <div id="profileBtn" class="d-flex align-items-center gap-2 text-white" style="cursor:pointer" onclick="toggleSettings()">
+                <img id="navAvatar" src="https://ui-avatars.com/api/?name=User" class="avatar-nav">
+                <span id="navUsername">Kasutaja</span>
+            </div>
+            <button class="btn btn-outline-danger btn-sm" onclick="logout()">Logi välja</button>
+        </div>
+    </div>
 </nav>
 
-<div class="container mt-4">
+<div class="container">
+    <div class="card p-3 mb-4 shadow-sm border-0">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <span class="small fw-bold text-muted">SALVESTUSRUUM</span>
+                <div class="progress mt-1" style="height: 8px;"><div id="quotaBar" class="progress-bar bg-info" style="width: 0%"></div></div>
+                <small id="quotaText" class="text-muted">0 MB / 100 MB</small>
+            </div>
+            <div class="col-md-6 text-end">
+                <input type="text" id="searchInput" class="form-control" placeholder="Otsi faili..." oninput="filterFiles()">
+            </div>
+        </div>
+    </div>
 
-<h4 class="mb-4">Your Files</h4>
+    <div id="settingsSection" class="card p-4 shadow-sm border-0 mb-4" style="display:none;">
+        <h5>Profiili seaded</h5>
+        <div class="row align-items-center">
+            <div class="col-md-3 text-center">
+                <img id="setAvatar" src="https://ui-avatars.com/api/?name=User" class="avatar-lg mb-2">
+                <input type="file" id="avatarInput" hidden onchange="uploadAvatar()">
+                <button class="btn btn-sm btn-link" onclick="document.getElementById('avatarInput').click()">Muuda pilti</button>
+            </div>
+            <div class="col-md-9">
+                <input type="text" id="newUsername" class="form-control mb-2" placeholder="Uus kasutajanimi">
+                <input type="password" id="newPassword" class="form-control mb-2" placeholder="Uus parool">
+                <button class="btn btn-sm btn-success" onclick="updateProfile()">Salvesta muudatused</button>
+            </div>
+        </div>
+    </div>
 
-<div class="row" id="files"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 id="pathLabel">Failid</h4>
+        <div class="input-group w-50">
+            <button class="btn btn-secondary" onclick="goBack()" id="backBtn" style="display:none"><i class="bi bi-arrow-left"></i></button>
+            <input id="folderName" class="form-control" placeholder="Uus kaust">
+            <button class="btn btn-primary" onclick="createFolder()">Loo</button>
+        </div>
+    </div>
 
+    <div id="drop-zone" class="p-5 text-center mb-4 shadow-sm" onclick="document.getElementById('fileInput').click()">
+        <i class="bi bi-cloud-arrow-up display-5 text-primary"></i>
+        <p class="mb-0">Lohista failid siia või klõpsa valimiseks</p>
+        <input type="file" id="fileInput" multiple hidden onchange="handleUpload(this.files)">
+    </div>
+
+    <div class="row" id="fileList"></div>
 </div>
 
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0">
+            <div class="modal-header"><h5 id="previewTitle"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body text-center" id="previewBody"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+    const token = localStorage.getItem("token");
+    let currentFolder = "";
+    let allFiles = [];
 
-const token = localStorage.getItem("token")
+    if (!token) window.location.href = "/login.html";
 
-if(!token){
-window.location.href="/login.html"
-}
+    function logout() { localStorage.clear(); window.location.href = "/login.html"; }
 
-function logout(){
-localStorage.removeItem("token")
-window.location.href="/login.html"
-}
+    async function loadProfile() {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        document.getElementById("navUsername").innerText = payload.username;
+        const res = await fetch("/avatar", { headers: {"Authorization": "Bearer "+token} });
+        if (res.ok) {
+            const url = URL.createObjectURL(await res.blob());
+            document.getElementById("navAvatar").src = url;
+            document.getElementById("setAvatar").src = url;
+        }
+    }
 
-function isImage(file){
-return file.match(/\.(jpg|jpeg|png|gif)$/)
-}
+    async function updateQuota() {
+        const res = await fetch("/quota", { headers: {"Authorization": "Bearer "+token} });
+        const d = await res.json();
+        document.getElementById("quotaText").innerText = `${(d.used/1048576).toFixed(1)} MB / 100 MB`;
+        document.getElementById("quotaBar").style.width = d.percent + "%";
+    }
 
-async function loadFiles(){
+    async function loadFiles() {
+        updateQuota();
+        document.getElementById("backBtn").style.display = currentFolder ? "block" : "none";
+        const res = await fetch(`/files?folder=${encodeURIComponent(currentFolder)}`, { headers: {"Authorization": "Bearer "+token} });
+        allFiles = await res.json();
+        renderFiles(allFiles);
+    }
 
-const response = await fetch("/files",{
-headers:{
-"Authorization":"Bearer "+token
-}
-})
+    function renderFiles(files) {
+        const container = document.getElementById("fileList");
+        container.innerHTML = "";
+        files.forEach(f => {
+            const icon = f.isFolder ? 'bi-folder-fill text-warning' : (f.name.match(/\.(jpg|jpeg|png|gif)$/i) ? 'bi-image text-success' : 'bi-file-earmark-text text-primary');
+            container.innerHTML += `
+                <div class="col-md-3 mb-3">
+                    <div class="card file-card shadow-sm p-3 h-100 text-center">
+                        <div onclick="${f.isFolder ? `openFolder('${f.name}')` : `openPreview('${f.name}')`}">
+                            <i class="bi ${icon} display-6"></i>
+                            <div class="text-truncate mt-1 small fw-bold">${f.name}</div>
+                        </div>
+                        <div class="mt-2">
+                            <button class="btn btn-sm btn-light" onclick="shareFile('${f.name}')"><i class="bi bi-share text-primary"></i></button>
+                            <button class="btn btn-sm btn-light" onclick="deleteFile('${f.name}')"><i class="bi bi-trash text-danger"></i></button>
+                        </div>
+                    </div>
+                </div>`;
+        });
+    }
 
-const files = await response.json()
+    function filterFiles() {
+        const q = document.getElementById("searchInput").value.toLowerCase();
+        renderFiles(allFiles.filter(f => f.name.toLowerCase().includes(q)));
+    }
 
-const container = document.getElementById("files")
+    async function openPreview(name) {
+        const modal = new bootstrap.Modal(document.getElementById('previewModal'));
+        document.getElementById("previewTitle").innerText = name;
+        const res = await fetch(`/download/${name}?folder=${encodeURIComponent(currentFolder)}`, { headers: {"Authorization": "Bearer "+token} });
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        document.getElementById("previewBody").innerHTML = name.match(/\.(jpg|jpeg|png|gif)$/i) ? `<img src="${url}" class="preview-img">` : `<div class="p-5"><i class="bi bi-file-earmark display-1"></i><br><a href="${url}" download="${name}" class="btn btn-primary mt-3">Download</a></div>`;
+        modal.show();
+    }
 
-container.innerHTML=""
+    async function shareFile(n) {
+        const res = await fetch(`/share/${n}?folder=${encodeURIComponent(currentFolder)}`, { method: "POST", headers: {"Authorization": "Bearer "+token} });
+        const d = await res.json();
+        prompt("Link:", window.location.origin + d.link);
+    }
 
-files.forEach(file=>{
+    function toggleSettings() { const s = document.getElementById("settingsSection"); s.style.display = s.style.display === "none" ? "block" : "none"; }
+    async function uploadAvatar() {
+        const fd = new FormData(); fd.append("avatar", document.getElementById("avatarInput").files[0]);
+        await fetch("/update-avatar", { method: "POST", headers: {"Authorization": "Bearer "+token}, body: fd });
+        loadProfile();
+    }
+    async function updateProfile() {
+        const res = await fetch("/update-profile", { method: "POST", headers: {"Content-Type":"application/json", "Authorization": "Bearer "+token}, body: JSON.stringify({ newUsername: document.getElementById("newUsername").value, newPassword: document.getElementById("newPassword").value }) });
+        if (res.ok) { alert("Uuendatud!"); logout(); }
+    }
+    function openFolder(n) { currentFolder = currentFolder ? `${currentFolder}/${n}` : n; loadFiles(); }
+    function goBack() { let p = currentFolder.split('/'); p.pop(); currentFolder = p.join('/'); loadFiles(); }
+    async function createFolder() {
+        await fetch("/folder", { method: "POST", headers: {"Content-Type":"application/json", "Authorization": "Bearer "+token}, body: JSON.stringify({ folder: currentFolder ? `${currentFolder}/${document.getElementById("folderName").value}` : document.getElementById("folderName").value }) });
+        document.getElementById("folderName").value = ""; loadFiles();
+    }
+    async function deleteFile(n) { if(confirm("Kustuta?")) { await fetch(`/delete/${n}?folder=${encodeURIComponent(currentFolder)}`, { method: "DELETE", headers: {"Authorization": "Bearer "+token} }); loadFiles(); } }
+    async function handleUpload(files) {
+        for(let f of files) { const fd = new FormData(); fd.append("file", f); await fetch(`/upload?folder=${encodeURIComponent(currentFolder)}`, { method: "POST", headers: {"Authorization": "Bearer "+token}, body: fd }); }
+        loadFiles();
+    }
 
-let preview = ""
-
-if(isImage(file)){
-preview = `<img src="/download/${file}" class="card-img-top" style="height:150px;object-fit:cover">`
-}else{
-preview = `
-<div class="text-center p-4">
-<i class="bi bi-file-earmark fs-1"></i>
-</div>
-`
-}
-
-container.innerHTML+=`
-
-<div class="col-md-3 mb-4">
-
-<div class="card shadow-sm">
-
-${preview}
-
-<div class="card-body">
-
-<p class="card-text small">${file}</p>
-
-<a href="/download/${file}" class="btn btn-sm btn-success">
-<i class="bi bi-download"></i>
-</a>
-
-<button class="btn btn-sm btn-danger" onclick="deleteFile('${file}')">
-<i class="bi bi-trash"></i>
-</button>
-
-</div>
-
-</div>
-
-</div>
-
-`
-
-})
-
-}
-
-async function deleteFile(file){
-
-await fetch("/delete/"+file,{
-method:"DELETE",
-headers:{
-"Authorization":"Bearer "+token
-}
-})
-
-loadFiles()
-
-}
-
-loadFiles()
-
+    loadFiles(); loadProfile();
 </script>
-
-
-
 </body>
-    
 </html>
