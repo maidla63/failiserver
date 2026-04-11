@@ -119,6 +119,12 @@ See projekt on loodud lihtsaks failihalduriks, mida saab kasutada:
 
 ---
 
+## ‼️ Vead
+
+**Uploads kaust võib puududa, kui puudub loo kaust ise juurde**
+
+---
+
 ## 👑 Autor
 
 **Anri Maidla**
